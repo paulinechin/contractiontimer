@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Contraction Timer</title>
+  <style>
+    :root {
+      --bg: #f8f5f2;
+      --card: #ffffff;
+      --text: #1c1c2e;
+      --text-muted: #9090a0;
+      --border: #ede8e2;
+      --green: #5ba794;
+      --green-bg: #eaf5f2;
+      --green-text: #2d7a6a;
+      --amber: #d4843a;
+      --amber-bg: #fef3e3;
+      --amber-text: #a05f1a;
+      --red: #d96060;
+      --red-bg: #fdeaea;
+      --red-text: #a83030;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      max-width: 430px;
+      margin: 0 auto;
+      overflow-x: hidden;
+    }
+
+    /* ── Header ── */
+    .header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .header-title {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .header-title span {
+      color: var(--green);
+    }
+
+    .header-time {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ── Phase Banner ── */
+    .phase-banner {
+      padding: 9px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      transition: background 0.4s, color 0.4s;
+      background: #f0ebe4;
+      color: var(--text-muted);
+    }
+
+    .phase-banner.early  { background: var(--green-bg); color: var(--green-text); }
+    .phase-banner.active { background: var(--amber-bg); color: var(--amber-text); }
+    .phase-banner.trans  { background: var(--red-bg);   color: var(--red-text);   }
+
+    .phase-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .phase-banner.early .phase-dot,
+    .phase-banner.active .phase-dot,
+    .phase-banner.trans .phase-dot {
+      animation: pulseDot 2s ease-in-out infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.5; transform: scale(0.75); }
+    }
+
+    /* ── Timer Section ── */
+    .timer-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 20px 20px;
+    }
+
+    .timer-display {
+      font-size: 76px;
+      font-weight: 200;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -4px;
+      line-height: 1;
+      color: var(--text);
+      transition: color 0.3s;
+    }
+
+    .timer-display.counting {
+      color: var(--red);
+    }
+
+    .timer-sub {
+      margin-top: 6px;
+      font-size: 13px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      min-height: 18px;
+      text-align: center;
+    }
+
+    /* ── Main Button ── */
+    .btn-wrap {
+      position: relative;
+      margin: 26px 0 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-ripple {
+      position: absolute;
+      inset: -10px;
+      border-radius: 50%;
+      background: var(--red);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .btn-wrap.counting .btn-ripple:nth-child(1) {
+      animation: ripple 2.4s ease-out infinite;
+    }
+
+    .btn-wrap.counting .btn-ripple:nth-child(2) {
+      animation: ripple 2.4s ease-out 1.2s infinite;
+    }
+
+    @keyframes ripple {
+      0%   { transform: scale(0.9); opacity: 0.25; }
+      100% { transform: scale(1.45); opacity: 0; }
+    }
+
+    .main-btn {
+      position: relative;
+      z-index: 1;
+      width: 152px;
+      height: 152px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.12s, box-shadow 0.12s, background 0.3s;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.14);
+      color: white;
+      -webkit-user-select: none;
+      user-select: none;
+      background: var(--green);
+    }
+
+    .main-btn.counting {
+      background: var(--red);
+    }
+
+    .main-btn:active {
+      transform: scale(0.93);
+      box-shadow: 0 3px 12px rgba(0,0,0,0.16);
+    }
+
+    .btn-icon {
+      font-size: 30px;
+      line-height: 1;
+    }
+
+    .btn-label {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    /* ── Stats Row ── */
+    .stats-row {
+      display: flex;
+      gap: 10px;
+      margin: 0 16px 12px;
+    }
+
+    .stat-card {
+      flex: 1;
+      background: var(--card);
+      border-radius: 14px;
+      padding: 13px 8px;
+      text-align: center;
+      border: 1px solid var(--border);
+    }
+
+    .stat-val {
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-lbl {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 3px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    /* ── 5-1-1 Card ── */
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      margin: 0 16px 12px;
+      padding: 16px;
+      border: 1px solid var(--border);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 20px;
+      background: #f0ebe4;
+      color: var(--text-muted);
+      letter-spacing: 0.2px;
+    }
+
+    .badge.partial { background: var(--amber-bg); color: var(--amber-text); }
+    .badge.met     { background: var(--red-bg);   color: var(--red-text);   }
+
+    .criteria {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .criterion {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-size: 14px;
+    }
+
+    .crit-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+      background: #f0ebe4;
+      color: var(--text-muted);
+      transition: background 0.3s, color 0.3s;
+    }
+
+    .crit-icon.met {
+      background: var(--green-bg);
+      color: var(--green-text);
+    }
+
+    .crit-text {
+      flex: 1;
+      color: var(--text);
+    }
+
+    .crit-val {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ── Phase Reference Card ── */
+    .phases-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .phase-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      transition: background 0.3s;
+    }
+
+    .phase-row.highlight-early { background: var(--green-bg); }
+    .phase-row.highlight-active { background: var(--amber-bg); }
+    .phase-row.highlight-trans { background: var(--red-bg); }
+
+    .phase-pip {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-top: 4px;
+      flex-shrink: 0;
+    }
+
+    .phase-row-early  .phase-pip { background: var(--green); }
+    .phase-row-active .phase-pip { background: var(--amber); }
+    .phase-row-trans  .phase-pip { background: var(--red);   }
+
+    .phase-name {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .phase-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    /* ── History ── */
+    .history-section {
+      padding: 0 16px 100px;
+    }
+
+    .history-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding: 0 2px;
+    }
+
+    .history-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .clear-btn {
+      font-size: 13px;
+      color: var(--red);
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      padding: 4px 2px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .contraction-item {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 14px 15px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      border: 1px solid var(--border);
+    }
+
+    .c-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .c-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .c-start {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .c-end {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .c-right {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .c-dur {
+      font-size: 20px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .c-interval {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="header">
+    <div class="header-title">Contraction<span>Timer</span></div>
+    <div class="header-time" id="header-time"></div>
+  </header>
+
+  <div class="phase-banner" id="phase-banner">
+    <div class="phase-dot"></div>
+    <span id="phase-text">Waiting to start…</span>
+  </div>
+
+  <section class="timer-section">
+    <div class="timer-display" id="timer-display">0:00</div>
+    <div class="timer-sub" id="timer-sub">Tap START when a contraction begins</div>
+
+    <div class="btn-wrap" id="btn-wrap">
+      <div class="btn-ripple"></div>
+      <div class="btn-ripple"></div>
+      <button class="main-btn" id="main-btn" onclick="toggleTimer()">
+        <span class="btn-icon" id="btn-icon">▶</span>
+        <span class="btn-label" id="btn-label">START</span>
+      </button>
+    </div>
+  </section>
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-val" id="stat-count">0</div>
+      <div class="stat-lbl">Total</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="stat-interval">—</div>
+      <div class="stat-lbl">Avg Interval</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="stat-duration">—</div>
+      <div class="stat-lbl">Avg Duration</div>
+    </div>
+  </div>
+
+  <!-- 5-1-1 Rule -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">5-1-1 Rule</div>
+      <div class="badge" id="rule-badge">Not yet</div>
+    </div>
+    <div class="criteria">
+      <div class="criterion">
+        <div class="crit-icon" id="ci-interval">5</div>
+        <span class="crit-text">Every 5 minutes apart</span>
+        <span class="crit-val" id="cv-interval">—</span>
+      </div>
+      <div class="criterion">
+        <div class="crit-icon" id="ci-duration">1</div>
+        <span class="crit-text">Lasting 1 minute each</span>
+        <span class="crit-val" id="cv-duration">—</span>
+      </div>
+      <div class="criterion">
+        <div class="crit-icon" id="ci-hour">◷</div>
+        <span class="crit-text">For at least 1 hour</span>
+        <span class="crit-val" id="cv-hour">—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Labor Phases Reference -->
+  <div class="card">
+    <div class="card-header" style="margin-bottom:10px">
+      <div class="card-title">Labor Phases</div>
+    </div>
+    <div class="phases-list">
+      <div class="phase-row phase-row-early" id="pr-early">
+        <div class="phase-pip"></div>
+        <div>
+          <div class="phase-name">Early Labor</div>
+          <div class="phase-desc">Every 10–20 min · 30–45 sec · Manageable, can talk through them</div>
+        </div>
+      </div>
+      <div class="phase-row phase-row-active" id="pr-active">
+        <div class="phase-pip"></div>
+        <div>
+          <div class="phase-name">Active Labor</div>
+          <div class="phase-desc">Every 3–5 min · 45–60 sec · Stronger, need to focus and breathe</div>
+        </div>
+      </div>
+      <div class="phase-row phase-row-trans" id="pr-trans">
+        <div class="phase-pip"></div>
+        <div>
+          <div class="phase-name">Transition</div>
+          <div class="phase-desc">Every 2–3 min · 60–90 sec · Very strong, hard to talk</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- History -->
+  <section class="history-section">
+    <div class="history-hdr">
+      <div class="history-title">History</div>
+      <button class="clear-btn" onclick="clearHistory()">Clear All</button>
+    </div>
+    <div id="history-list">
+      <div class="empty-state">
+        No contractions recorded yet.<br>Tap START when a contraction begins.
+      </div>
+    </div>
+  </section>
+
+  <script>
+    // ── State ──────────────────────────────────────────────
+    let contractions = JSON.parse(localStorage.getItem('ct_contractions') || '[]');
+    let activeStart = null;
+    let tickInterval = null;
+    let clockInterval = null;
+
+    // ── Formatting helpers ─────────────────────────────────
+    function fmtMMSS(totalSeconds) {
+      const s = Math.floor(totalSeconds);
+      const m = Math.floor(s / 60);
+      return `${m}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    function fmtShort(seconds) {
+      const s = Math.round(seconds);
+      if (s < 60) return `${s}s`;
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return r > 0 ? `${m}m ${r}s` : `${m}m`;
+    }
+
+    function fmtClock(ts) {
+      return new Date(ts).toLocaleTimeString([], {
+        hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+    }
+
+    function fmtNow() {
+      return new Date().toLocaleTimeString([], {
+        hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+    }
+
+    // ── Phase detection ────────────────────────────────────
+    // Uses last 5 recorded contractions.
+    // Returns: 'early' | 'active' | 'trans' | null
+    function detectPhase() {
+      if (contractions.length === 0) return null;
+      if (contractions.length === 1) return 'early';
+
+      const recent = contractions.slice(-5);
+      const avgDur = recent.reduce((s, c) => s + c.duration, 0) / recent.length;
+
+      const intervals = [];
+      for (let i = 1; i < recent.length; i++) {
+        intervals.push((recent[i].startTime - recent[i - 1].startTime) / 1000);
+      }
+      const avgInt = intervals.reduce((s, v) => s + v, 0) / intervals.length;
+
+      // Transition: ≤ 3 min apart, ≥ 60 s long
+      if (avgInt <= 180 && avgDur >= 60) return 'trans';
+      // Active: ≤ 5 min apart, ≥ 45 s long
+      if (avgInt <= 300 && avgDur >= 45) return 'active';
+      return 'early';
+    }
+
+    // ── 5-1-1 check ────────────────────────────────────────
+    function check511() {
+      const r = { intervalMet: false, durationMet: false, hourMet: false,
+                  avgInterval: null, avgDuration: null, elapsedMin: 0 };
+
+      if (contractions.length < 2) return r;
+
+      const recent = contractions.slice(-6);
+      r.avgDuration = recent.reduce((s, c) => s + c.duration, 0) / recent.length;
+
+      const intervals = [];
+      for (let i = 1; i < recent.length; i++) {
+        intervals.push((recent[i].startTime - recent[i - 1].startTime) / 1000);
+      }
+      r.avgInterval = intervals.reduce((s, v) => s + v, 0) / intervals.length;
+
+      r.intervalMet = r.avgInterval <= 300;   // ≤ 5 min
+      r.durationMet = r.avgDuration >= 60;    // ≥ 1 min
+
+      r.elapsedMin = (Date.now() - contractions[0].startTime) / 60000;
+      r.hourMet = r.intervalMet && r.durationMet && r.elapsedMin >= 60;
+
+      return r;
+    }
+
+    // ── Stats from recent contractions ─────────────────────
+    function getStats() {
+      if (contractions.length === 0) return { avgDur: null, avgInt: null };
+
+      const recent = contractions.slice(-5);
+      const avgDur = recent.reduce((s, c) => s + c.duration, 0) / recent.length;
+
+      if (contractions.length < 2) return { avgDur, avgInt: null };
+
+      const intervals = [];
+      for (let i = 1; i < recent.length; i++) {
+        intervals.push((recent[i].startTime - recent[i - 1].startTime) / 1000);
+      }
+      const avgInt = intervals.reduce((s, v) => s + v, 0) / intervals.length;
+
+      return { avgDur, avgInt };
+    }
+
+    // ── Timer toggle ───────────────────────────────────────
+    function toggleTimer() {
+      if (activeStart === null) {
+        startContraction();
+      } else {
+        stopContraction();
+      }
+    }
+
+    function startContraction() {
+      activeStart = Date.now();
+
+      document.getElementById('main-btn').classList.add('counting');
+      document.getElementById('btn-wrap').classList.add('counting');
+      document.getElementById('btn-icon').textContent = '⏹';
+      document.getElementById('btn-label').textContent = 'STOP';
+      document.getElementById('timer-display').classList.add('counting');
+      document.getElementById('timer-sub').textContent = 'Contraction in progress…';
+
+      tickInterval = setInterval(() => {
+        const elapsed = (Date.now() - activeStart) / 1000;
+        document.getElementById('timer-display').textContent = fmtMMSS(elapsed);
+      }, 100);
+    }
+
+    function stopContraction() {
+      const endTime = Date.now();
+      const duration = (endTime - activeStart) / 1000;
+
+      contractions.push({ startTime: activeStart, endTime, duration });
+      localStorage.setItem('ct_contractions', JSON.stringify(contractions));
+
+      clearInterval(tickInterval);
+      tickInterval = null;
+
+      const displayed = fmtMMSS(duration);
+      document.getElementById('timer-display').textContent = displayed;
+      document.getElementById('timer-display').classList.remove('counting');
+
+      document.getElementById('main-btn').classList.remove('counting');
+      document.getElementById('btn-wrap').classList.remove('counting');
+      document.getElementById('btn-icon').textContent = '▶';
+      document.getElementById('btn-label').textContent = 'START';
+      document.getElementById('timer-sub').textContent =
+        `Last: ${fmtShort(duration)} — tap when the next one begins`;
+
+      activeStart = null;
+      updateUI();
+    }
+
+    // ── Render UI ──────────────────────────────────────────
+    function updateUI() {
+      const count = contractions.length;
+      document.getElementById('stat-count').textContent = count;
+
+      const stats = getStats();
+      document.getElementById('stat-duration').textContent =
+        stats.avgDur !== null ? fmtShort(stats.avgDur) : '—';
+      document.getElementById('stat-interval').textContent =
+        stats.avgInt !== null ? fmtShort(stats.avgInt) : '—';
+
+      renderPhaseBanner();
+      render511();
+      renderHistory();
+    }
+
+    function renderPhaseBanner() {
+      const phase = detectPhase();
+      const banner = document.getElementById('phase-banner');
+      const text = document.getElementById('phase-text');
+
+      banner.className = 'phase-banner' + (phase ? ` ${phase}` : '');
+
+      const labels = { early: 'Early Labor', active: 'Active Labor', trans: 'Transition' };
+      text.textContent = phase ? labels[phase] : 'Waiting to start…';
+
+      // Highlight matching phase row
+      document.getElementById('pr-early').className  = 'phase-row phase-row-early'  + (phase === 'early'  ? ' highlight-early'  : '');
+      document.getElementById('pr-active').className = 'phase-row phase-row-active' + (phase === 'active' ? ' highlight-active' : '');
+      document.getElementById('pr-trans').className  = 'phase-row phase-row-trans'  + (phase === 'trans'  ? ' highlight-trans'  : '');
+    }
+
+    function render511() {
+      const r = check511();
+
+      setCheck('ci-interval', r.intervalMet, '5');
+      setCheck('ci-duration', r.durationMet, '1');
+      setCheck('ci-hour',     r.hourMet,     '◷');
+
+      document.getElementById('cv-interval').textContent =
+        r.avgInterval !== null ? fmtShort(r.avgInterval) : '—';
+      document.getElementById('cv-duration').textContent =
+        r.avgDuration !== null ? fmtShort(r.avgDuration) : '—';
+
+      if (contractions.length > 0) {
+        const em = r.elapsedMin;
+        document.getElementById('cv-hour').textContent =
+          em >= 60 ? `${Math.floor(em / 60)}h ${Math.floor(em % 60)}m`
+                   : `${Math.floor(em)}m`;
+      } else {
+        document.getElementById('cv-hour').textContent = '—';
+      }
+
+      const metCount = [r.intervalMet, r.durationMet, r.hourMet].filter(Boolean).length;
+      const badge = document.getElementById('rule-badge');
+
+      if (r.hourMet) {
+        badge.textContent = 'Call now ⚠️';
+        badge.className = 'badge met';
+      } else if (metCount >= 2) {
+        badge.textContent = 'Almost…';
+        badge.className = 'badge partial';
+      } else {
+        badge.textContent = 'Not yet';
+        badge.className = 'badge';
+      }
+    }
+
+    function setCheck(id, met, fallback) {
+      const el = document.getElementById(id);
+      el.textContent = met ? '✓' : fallback;
+      el.className = 'crit-icon' + (met ? ' met' : '');
+    }
+
+    function renderHistory() {
+      const list = document.getElementById('history-list');
+
+      if (contractions.length === 0) {
+        list.innerHTML =
+          '<div class="empty-state">No contractions recorded yet.<br>Tap START when a contraction begins.</div>';
+        return;
+      }
+
+      list.innerHTML = contractions.slice().reverse().map((c, revIdx) => {
+        const num = contractions.length - revIdx;
+        const origIdx = contractions.length - revIdx - 1;
+        let intervalText = '—';
+
+        if (origIdx > 0) {
+          const prev = contractions[origIdx - 1];
+          const secs = (c.startTime - prev.startTime) / 1000;
+          intervalText = `+${fmtShort(secs)} from prev`;
+        }
+
+        return `
+          <div class="contraction-item">
+            <div class="c-num">${num}</div>
+            <div class="c-info">
+              <div class="c-start">${fmtClock(c.startTime)}</div>
+              <div class="c-end">→ ${fmtClock(c.endTime)}</div>
+            </div>
+            <div class="c-right">
+              <div class="c-dur">${fmtShort(c.duration)}</div>
+              <div class="c-interval">${intervalText}</div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    // ── Clear history ──────────────────────────────────────
+    function clearHistory() {
+      if (contractions.length === 0) return;
+      if (!confirm('Clear all contraction history?')) return;
+
+      contractions = [];
+      localStorage.removeItem('ct_contractions');
+
+      if (tickInterval) { clearInterval(tickInterval); tickInterval = null; }
+      activeStart = null;
+
+      document.getElementById('main-btn').classList.remove('counting');
+      document.getElementById('btn-wrap').classList.remove('counting');
+      document.getElementById('btn-icon').textContent = '▶';
+      document.getElementById('btn-label').textContent = 'START';
+      document.getElementById('timer-display').textContent = '0:00';
+      document.getElementById('timer-display').classList.remove('counting');
+      document.getElementById('timer-sub').textContent = 'Tap START when a contraction begins';
+
+      updateUI();
+    }
+
+    // ── Live clock ─────────────────────────────────────────
+    function updateClock() {
+      document.getElementById('header-time').textContent = fmtNow();
+    }
+
+    // ── Init ───────────────────────────────────────────────
+    updateClock();
+    clockInterval = setInterval(updateClock, 1000);
+    updateUI();
+  </script>
+</body>
+</html>
